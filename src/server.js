@@ -9,6 +9,7 @@ import { sendMail } from './mail.js';
 import { parseMail, applyMails, calendarTodo } from './sync.js';
 import { openStore } from './store.js';
 import { createAssistant } from './assistant.js';
+import { upload } from './upload.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANUAL_COOLDOWN = 5 * 60e3;
@@ -23,7 +24,7 @@ function notifyMac(title, text) {
 
 export function createApp({
   file = path.join(ROOT, 'data', 'state.json'), scanFn = scan, macFn = notifyMac, mailFn = sendMail,
-  now = () => new Date(), assistant,
+  now = () => new Date(), assistant, publishFn = async () => {},
 } = {}) {
   const store = openStore(file);
   const status = { scanning: false, error: null, tries: 0, triedFor: null, lastAttempt: 0 };
@@ -56,6 +57,16 @@ export function createApp({
     }
   }
 
+  // 手机网页的数据跟着每次查询更新；发不出去不影响查询，连续失败只提醒一次
+  let publishFailed = false;
+  async function publish() {
+    try { await publishFn(store.data); publishFailed = false; } catch (e) {
+      console.error('[手机网页]', e.message);
+      if (!publishFailed && store.data.notify.mac) macFn('有明网球：手机网页没更新', '空位没能上传，下次查询后会再试');
+      publishFailed = true;
+    }
+  }
+
   async function runScan() {
     if (status.scanning) return;
     status.scanning = true;
@@ -67,6 +78,7 @@ export function createApp({
       const hits = L.matches(slots, store.data.config, today());
       store.save({ slots, scannedAt: now().toISOString() });
       status.error = null;
+      publish();
       if (hits.length) {
         const fresh = hits.filter((x) => !known.has(L.slotKey(x)));
         const list = [...fresh, ...hits.filter((x) => known.has(L.slotKey(x)))].slice(0, 3)
@@ -262,7 +274,7 @@ export function createApp({
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 4780;
-  const app = createApp();
+  const app = createApp({ publishFn: (state) => upload(ROOT, state) });
   app.server.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `端口 ${port} 已被占用，工具可能已经在运行：http://localhost:${port}` : e.message);
     process.exit(1);

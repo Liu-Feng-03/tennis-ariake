@@ -43,6 +43,6 @@ scripts/build.sh # 生成 dist/tennis-ariake-mac.zip
 
 `scripts/autostart.sh install | uninstall` 设置登录时自动运行。
 
-`node scripts/export.js` 把最近一次查到的空位和 `mobile/` 里的手机网页生成到 `dist/mobile`（只在本机，不上传；只含空位，不含预约和设置）。
+`node scripts/export.js` 把最近一次查到的空位和 `mobile/` 里的手机网页生成到 `dist/mobile`（只含空位，不含预约和设置）。加 `--upload` 会发布到 `gh-pages` 分支；看板每次查完也会自动发布。两者都要先有 `data/publish.json`（格式见 `src/upload.js`），没有就不会上传。
 
 `scripts/sync.js` 是可选的：由外部程序把官网的预约、取消邮件交给工具核对，并返回日历里该增删的内容。工具自己不读邮箱。安装包不含这个自动核对，所以在官网取消后，「预约」页不会自动更新。

@@ -1,12 +1,11 @@
-// 生成手机网页到 dist/mobile（只在本机生成，不上传）。用法：node scripts/export.js
+// 手机网页。node scripts/export.js 只在本机生成到 dist/mobile；加 --upload 立即发布一次。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { publicData } from '../src/publish.js';
+import { upload, writeSite } from '../src/upload.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(ROOT, 'dist', 'mobile');
-const data = publicData(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'state.json'), 'utf8')));
-fs.cpSync(path.join(ROOT, 'mobile'), out, { recursive: true });
-fs.writeFileSync(path.join(out, 'slots.json'), JSON.stringify(data));
-console.log(`${data.free.length} 个空位 → ${out}`);
+const state = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'state.json'), 'utf8'));
+console.log(`${writeSite(ROOT, state, out).free.length} 个空位 → ${out}`);
+if (process.argv.includes('--upload')) console.log(await upload(ROOT, state) ? '已发布' : '没有 data/publish.json，未发布');
