@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>有明网球</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c9e265'/%3E%3Cpath d='M6 5c6 6 6 16 0 22M26 5c-6 6-6 16 0 22' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+--bg:#edf2f5;--card:#fff;--ink:#13232e;--mute:#566975;--line:#d5dee4;--soft:#f4f7f9;
+--blue:#17598a;--on:#fff;--tint:#e1edf5;--free:#e3f1b8;--freeink:#33500a;--freeline:#c3db7e;
+--warn:#96460a;--warnbg:#fdeedd;--ok:#2d6a1f;--shadow:0 1px 2px #13232e0f;--ball:#c9e265}
+@media(prefers-color-scheme:dark){:root{
+--bg:#0e161c;--card:#17222a;--ink:#e6eef3;--mute:#98abb8;--line:#2b3a45;--soft:#1d2a33;
+--blue:#7cbcea;--on:#0a1a26;--tint:#1c3547;--free:#37481a;--freeink:#dcf09c;--freeline:#55702a;
+--warn:#ffbd80;--warnbg:#3b2815;--ok:#a4d98f;--shadow:none}}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang SC","Hiragino Sans",sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}ul{list-style:none}fieldset{border:0;min-width:0}
+h1{font-size:24px;line-height:1.3;letter-spacing:-.01em}h2{font-size:16px}
+[hidden]{display:none!important}
+.mute{color:var(--mute);font-size:13px}.num{font-variant-numeric:tabular-nums}
+
+/* 框架 */
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:24px 12px 16px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 12px 24px;font-weight:700;font-size:17px}
+.brand svg{width:26px;height:26px;flex:none}
+nav{display:grid;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:500}
+nav a:hover{background:var(--soft);color:var(--ink)}
+nav a[aria-current]{background:var(--tint);color:var(--blue);font-weight:650}
+nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge{margin-left:auto;min-width:22px;padding:0 7px;border-radius:99px;background:var(--free);color:var(--freeink);font-size:12px;line-height:22px;text-align:center;font-weight:650}
+.sync{margin-top:auto;padding:14px 12px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+main{padding:28px 32px 48px;max-width:1240px;width:100%}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin-bottom:20px}
+.head p{color:var(--mute);margin-top:2px}
+
+/* 基本控件 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.card+.card{margin-top:16px}
+button,select,input{font:inherit;color:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 16px;min-height:40px;cursor:pointer;font-weight:550;color:inherit;text-decoration:none;white-space:nowrap}
+button:hover:not(:disabled),.btn:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}
+.main{background:var(--blue);border-color:var(--blue);color:var(--on)}.main:hover:not(:disabled){filter:brightness(1.08)}
+.stop{color:var(--warn);border-color:currentColor}
+.plain{border-color:transparent;background:none;color:var(--blue)}
+.icon{padding:0;width:40px}#trayon[hidden]{display:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+select,input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;min-height:40px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.between{justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:0 14px;font-weight:500;min-width:58px}
+.chips button[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue);font-weight:650}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;max-width:100%}
+.seg button{border:0;background:none;min-height:36px;padding:0 14px;border-radius:9px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003;font-weight:650}
+.field{display:grid;gap:8px;margin-top:20px}.field:first-child{margin-top:0}
+.field>legend,.label{font-weight:600;font-size:14px;margin-bottom:8px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px}
+.st{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:650;color:var(--mute);background:var(--soft);white-space:nowrap}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.on{color:var(--freeink);background:var(--free)}.st.bad{color:var(--warn);background:var(--warnbg)}
+.empty{padding:20px 0;text-align:center;color:var(--mute)}
+.items>li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.items>li:first-child{border-top:0}
+.items b{display:block;font-weight:600}
+
+/* 助手横幅 */
+#assist{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--blue);color:var(--on);border-radius:14px;padding:16px 20px;margin-bottom:20px}
+#assist.warn{background:var(--warnbg);color:var(--warn)}
+#assist b{display:block}#assist button{background:none;border-color:currentColor;color:inherit}
+
+/* 空位周历 */
+.slots{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.tools{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+#range{min-width:150px;text-align:center}
+#grid{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;margin:0 -4px;width:calc(100% + 8px)}
+#grid th:first-child{width:52px}
+#grid thead th{font-weight:500;padding:4px 0 8px;line-height:1.25}
+#grid thead span{display:block;font-size:12px;color:var(--mute)}#grid thead b{font-size:17px;font-weight:600}
+#grid .we span,#grid .we b{color:var(--warn)}
+#grid .today b{display:inline-block;min-width:30px;border-radius:99px;background:var(--blue);color:var(--on);padding:3px 6px}
+#grid tbody th{text-align:right;padding-right:6px;font-weight:500;font-size:13px;color:var(--mute)}
+#grid td{height:48px;text-align:center;border-radius:9px;color:var(--mute);background:var(--soft);font-size:13px}
+#grid td.off{background:none;opacity:.6}
+#grid td.has{background:none;padding:0}
+#grid td button{width:100%;height:48px;padding:0;background:var(--free);color:var(--freeink);border-color:var(--freeline);font-weight:650;font-size:15px;border-radius:9px}
+#grid td button small{font-weight:500;font-size:12px}
+#grid td button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px}.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--soft);border:1px solid var(--line)}
+.legend .f{background:var(--free);border-color:var(--freeline)}.legend .s{background:var(--blue);border-color:var(--blue)}
+.rail{display:grid;gap:16px;position:sticky;top:28px}.rail .card{margin:0;padding:18px}
+#hits{max-height:340px;overflow:auto}
+#tray .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;margin:4px 0 12px}
+#tray .total b{font-size:20px}#book{width:100%}
+
+/* 盯场 */
+#kc{justify-self:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.two .card{margin:0}
+#count{font-size:44px;font-weight:650;line-height:1.1;letter-spacing:-.02em}
+#winfo{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:20px 0}dt{color:var(--mute)}
+/* 抽选 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:s}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.steps .now{border:2px solid var(--blue);background:var(--tint)}
+.steps b{display:block}.steps em{font-style:normal;font-size:12px;font-weight:650;color:var(--blue)}
+/* 预约 */
+.day{display:flex;gap:16px;align-items:center}
+.date{width:60px;text-align:center;border-radius:12px;background:var(--tint);color:var(--blue);padding:8px 0;line-height:1.2;flex:none}.date b{font-size:22px}
+.how{padding-left:20px;display:grid;gap:6px}
+#savebar{position:sticky;bottom:16px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 6px 24px #0003;padding:12px 16px}
+
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#0a141b99}
+dialog h2{font-size:20px;margin-bottom:8px}dialog form{display:grid;gap:14px}
+#toast{position:fixed;z-index:9;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;max-width:calc(100% - 32px);box-shadow:0 6px 24px #0004}
+.top{display:none}
+
+@media(max-width:1080px){.slots,.two{grid-template-columns:1fr}.rail{position:static}.slots .rail.hot{order:-1}#tray.none{display:none}
+#tray{position:fixed;z-index:4;left:256px;right:32px;bottom:16px;box-shadow:0 6px 24px #0004;padding:10px 14px}#tray h2{display:none}
+#trayon{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#picked{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+#picked>li{border:0;background:var(--soft);border-radius:9px;padding:0 0 0 12px;gap:0;font-size:14px}#picked .icon{width:36px;min-height:36px}
+#tray .total{border:0;padding:0;margin:0;flex:1;justify-content:flex-start;gap:8px}#tray .total b{font-size:17px}#book{width:auto;min-width:120px}
+main{padding-bottom:150px}}
+@media(max-width:760px){
+.app{display:block}main{padding:16px 16px 150px}
+.side{position:fixed;z-index:5;top:auto;bottom:0;left:0;right:0;height:auto;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line)}
+.brand,.sync{display:none}nav{grid-template-columns:repeat(5,1fr);gap:0}
+nav a{flex-direction:column;gap:2px;justify-content:center;min-height:52px;padding:0;font-size:12px;position:relative}nav a[aria-current]{background:none}
+.badge{position:absolute;top:2px;left:calc(50% + 6px);margin:0;min-width:18px;line-height:18px;padding:0 5px;font-size:11px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.card{padding:16px}h1{font-size:22px}
+.seg{display:flex;width:100%}.seg button{flex:1;padding:0 6px}.tools>*{width:100%}.weeknav{justify-content:space-between}
+#grid{border-spacing:3px}#grid th:first-child{width:34px}#grid tbody th{font-size:12px;padding-right:2px}#grid tbody th i{display:none}
+#grid td button small{display:none}#grid td,#grid td button{height:44px}
+.steps{grid-template-columns:1fr}
+#tray{left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom))}main{padding-bottom:210px}
+#savebar{bottom:calc(72px + env(safe-area-inset-bottom))}#toast{bottom:calc(76px + env(safe-area-inset-bottom));width:max-content}}
+#grid tbody th i{font-style:normal}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--ball)"/><path d="M6 5c6 6 6 16 0 22M26 5c-6 6-6 16 0 22" fill="none" stroke="#fff" stroke-width="2.5"/></svg>有明网球</div>
+  <nav aria-label="主导航">
+    <a href="#slots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>空位<span class="badge" id="bhits" hidden></span></a>
+    <a href="#watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>盯场<span class="badge" id="bwatch" hidden>开</span></a>
+    <a href="#lottery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v4a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v11"/></svg>抽选</a>
+    <a href="#bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>预约<span class="badge" id="bbook" hidden></span></a>
+    <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>设置</a>
+  </nav>
+  <div class="sync"><div class="mute num" data-when></div><button data-scan>现在查询</button></div>
+</aside>
+
+<main>
+<div class="top"><span class="mute num" data-when></span><button data-scan>现在查询</button></div>
+<div id="assist" role="status" hidden><div><b id="phase"></b><span id="say"></span></div><button id="cancel">结束并关闭窗口</button></div>
+
+<section data-page="slots">
+  <div class="head"><div><h1>空位</h1><p>点绿色的格子选时段，一次最多 2 个。</p></div></div>
+  <div class="slots">
+    <div class="card">
+      <div class="tools">
+        <div class="seg" id="tabs" role="group" aria-label="场地"></div>
+        <div class="row weeknav"><button id="prev" class="icon" aria-label="上一周">‹</button><b id="range" class="num" aria-live="polite"></b><button id="next" class="icon" aria-label="下一周">›</button>
+        <input type="date" id="jump" aria-label="跳到日期"></div>
+      </div>
+      <table id="grid" class="num"></table>
+      <p id="empty" class="empty" hidden></p>
+      <div class="legend mute"><span><i class="f"></i>有空位（剩余面数）</span><span><i class="s"></i>已选</span><span><i></i>满</span><span>– 不开放</span></div>
+    </div>
+    <div class="rail">
+      <div class="card" id="tray"><h2>已选时段</h2><p class="mute" id="trayhint" style="margin-top:6px">还没有选。</p>
+        <div id="trayon" hidden><ul class="items" id="picked"></ul><div class="total"><span class="mute">预计费用</span><b class="num" id="fee"></b></div><button class="main" id="book">预约</button></div></div>
+      <div class="card"><h2>符合你条件的空位</h2><p class="mute" id="rule" style="margin-top:4px"></p><ul class="items num" id="hits"></ul><a class="btn plain" href="#settings" style="padding:0">修改条件</a></div>
+    </div>
+  </div>
+</section>
+
+<section data-page="watch" hidden>
+  <div class="head"><div><h1>盯场</h1><p>特别想要某个场时用：每 5 分钟查一次，有空位马上提醒。</p></div><span id="wst" class="st" role="status"></span></div>
+  <div class="two">
+    <div class="card">
+      <div id="won" hidden>
+        <p class="mute">距离下次查询</p><div id="count" class="num"></div>
+        <dl id="winfo" class="num"></dl><ul class="items" id="wfound"></ul>
+        <button id="wstop" class="stop">取消盯场</button>
+      </div>
+      <form id="wform">
+        <fieldset class="field"><legend>场地</legend><div class="seg" id="kc" role="group" aria-label="场地"></div></fieldset>
+        <div class="field"><label class="label" for="kw" style="margin:0">哪一周</label><select id="kw" style="justify-self:start"></select></div>
+        <fieldset class="field"><legend>哪几天</legend><div class="chips num" id="kd"></div></fieldset>
+        <fieldset class="field"><legend>几点开始</legend><div class="chips num" id="kh"></div></fieldset>
+        <fieldset class="field"><legend>持续多久</legend><div class="chips num" id="kl"></div></fieldset>
+        <p class="note" id="werr" role="alert" style="margin-top:20px" hidden></p>
+        <button class="main" id="wgo" style="margin-top:24px">开始盯场</button>
+      </form>
+    </div>
+    <div class="card"><h2>怎么运作</h2><ul class="how mute" style="list-style:disc;margin-top:10px"><li>一次盯一种场地的一周，到时间自动结束。</li><li>开始后可以关掉这个网页。</li><li>Mac 不能睡眠，否则会暂停查询。</li></ul><p class="mute" id="wend" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px" hidden></p></div>
+  </div>
+</section>
+
+<section data-page="lottery" hidden>
+  <div class="head"><div><h1 id="ltitle"></h1><p>先存好想要的时段，开放后再去申请。</p></div><button id="results">打开抽选结果</button></div>
+  <div class="steps num" id="steps"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="row between"><h2>我的志愿</h2><span class="mute">硬地、人工草各最多 2 件</span></div>
+    <ul class="items num" id="wishes" style="margin-top:8px"></ul>
+    <form class="row" id="add" style="border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
+      <select id="wc" aria-label="场地"></select><input type="date" id="wd" aria-label="日期" required><select id="wh" aria-label="开始时间"></select><button>加入志愿</button>
+    </form>
+  </div>
+</section>
+
+<section data-page="bookings" hidden>
+  <div class="head"><div><h1>我的预约</h1><p id="syncline"></p></div><a class="btn" href="https://kouen.sports.metro.tokyo.lg.jp/web/index.jsp" target="_blank" rel="noreferrer">打开官方网站</a></div>
+  <p class="note" id="syncerr" style="margin-bottom:16px" hidden></p>
+  <div class="card"><ul class="items num" id="mine"></ul></div>
+  <div class="card"><h2>取消和入场</h2><ul class="how mute" style="list-style:disc;margin-top:10px"><li>取消要在官方网站登录后，从「予約の確認」操作。</li><li>使用日 4 天前之后取消记 1 分，没取消也没去记 2 分，满 2 分停用 30 天。</li><li>因为下雨想取消，请在开始前打给公园窗口：03-3529-3301。</li><li>开始前 15 分钟到窗口，带利用者登录卡和本人证件。</li></ul></div>
+</section>
+
+<section data-page="settings" hidden>
+  <div class="head"><div><h1>设置</h1><p>决定查什么、多久查一次、怎么提醒你。</p></div></div>
+  <form id="cfg">
+    <div class="card"><h2 style="margin-bottom:16px">什么样的空位要提醒</h2>
+      <fieldset class="field"><legend>场地</legend><div class="chips" id="cc"></div></fieldset>
+      <fieldset class="field"><legend>周一到周五，几点开始</legend><div class="chips num" id="cd"></div></fieldset>
+      <fieldset class="field"><legend>周六周日，几点开始</legend><div class="chips num" id="ch"></div></fieldset>
+      <p class="mute" style="margin-top:14px">每个时段 2 小时，19:00 就是 19:00～21:00。B 室内场 2027/1/12～3/26（预定）施工。</p></div>
+    <div class="card"><div class="row between" style="margin-bottom:16px"><h2>自动查询</h2><span id="auto"></span></div>
+      <fieldset class="field"><legend>多久查一次</legend><div class="chips" id="every"></div></fieldset>
+      <fieldset class="field" id="tf"><legend>在这些时间查（日本时间，可多选）</legend><div class="chips num" id="times"></div></fieldset>
+      <p class="mute" id="tn" style="margin-top:14px">每天 7:00 到 24:00 之间查，夜里不查。</p></div>
+    <div class="card" id="savebar" hidden><span>有还没保存的修改</span><span class="row"><button type="button" id="undo">放弃</button><button class="main">保存设置</button></span></div>
+  </form>
+  <div class="card"><h2 style="margin-bottom:16px">提醒方式</h2>
+    <div class="chips" id="nb"></div>
+    <form id="mf" class="field"><label class="label" for="to" style="margin:0">收件邮箱</label><div class="row"><input type="email" id="to" autocomplete="email" style="width:280px"><button>保存邮箱</button><button type="button" id="nt">发一封测试邮件</button><span id="nr" class="mute" role="status"></span></div></form>
+    <details style="margin-top:16px"><summary class="mute" style="cursor:pointer">邮件收不到怎么办</summary><ol class="how mute" style="margin-top:8px"><li>确认「系统设置 → 互联网账户」里邮箱已登录，并打开了「邮件」。</li><li>确认「系统设置 → 隐私与安全性 → 自动化」里允许控制「邮件」。</li><li>看看垃圾邮件，并打开手机邮箱 App 的通知。</li></ol></details></div>
+</section>
+</main>
+</div>
+
+<dialog id="ask" aria-labelledby="askt"><form id="askf">
+  <div><h2 id="askt">同意预约吗？</h2><ul class="items num" id="askl"></ul></div>
+  <p>预计 <b id="askfee" class="num"></b>，以网站为准。费用之后另付，工具不会付款。</p>
+  <label class="row">利用人数 <input type="number" id="ppl" min="1" max="30" required style="width:90px"></label>
+  <p>同意后会打开 Chrome，你登录后，工具核对无误就会<b>直接提交预约</b>，网站的「よろしいですか？」也由它确认。如果出现「我不是机器人」，请你勾一下。</p>
+  <p class="mute">使用日 4 天前之后再取消会记罚分。</p>
+  <div class="row" style="justify-content:flex-end"><button type="button" id="no">不预约</button><button class="main">同意并预约</button></div>
+</form></dialog>
+<div id="toast" role="alert" hidden></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const WD = '日一二三四五六';
+const wd = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+const short = (d) => `${md(d)}（${WD[wd(d)]}）`;
+const key = (s) => `${s.court}|${s.date}|${s.hour}`;
+const plus = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const monday = (d) => plus(d, -((wd(d) + 6) % 7));
+const hm = (t) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+const yen = (n) => n.toLocaleString() + ' 日元';
+const flip = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
+const PHASE = { working: '助手进行中', login: '等你操作', done: '预约完成', confirm: '轮到你确认', handover: '需要你接手' };
+const HOURS = [7, 9, 11, 13, 15, 17, 19];
+let S, tab, week, picked = [], cfg = null, dirty = false;
+
+function el(tag, text, props = {}) { const e = Object.assign(document.createElement(tag), props); if (text != null) e.textContent = text; return e; }
+function toggle(label, on, click) { const b = el('button', label, { type: 'button', onclick: click }); b.setAttribute('aria-pressed', on); return b; }
+function put(e, t) { if (e.textContent !== t) e.textContent = t; }
+/** 重画按钮组时保留键盘焦点 */
+function fill(id, nodes) {
+  const box = $(id), i = [...box.children].indexOf(document.activeElement);
+  box.replaceChildren(...nodes); if (i >= 0) box.children[i]?.focus();
+}
+/** 只有数据变了才重画 */
+const sigs = {};
+function changed(name, ...data) { const s = JSON.stringify(data); if (sigs[name] === s) return false; sigs[name] = s; return true; }
+let toastTimer, lastError = '';
+function toast(m) { lastError = m; clearTimeout(toastTimer); $('toast').textContent = m; $('toast').hidden = !m; if (m) toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
+
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', body: JSON.stringify(body ?? {}) });
+    const j = await r.json();
+    if (!r.ok) { toast(j.error); return false; }
+    S = j; toast(''); render(); return true;
+  } catch { toast('连不上本地服务，请确认工具还在运行'); return false; }
+}
+
+/* 页面切换 */
+function route() {
+  const page = document.querySelector(`[data-page="${location.hash.slice(1)}"]`) ? location.hash.slice(1) : 'slots';
+  document.querySelectorAll('[data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
+  document.querySelectorAll('nav a').forEach((a) => a.getAttribute('href') === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+}
+
+function render() {
+  const day = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const when = S.scan.scanning ? '正在查询…' : [S.scannedAt ? `更新于 ${day(S.scannedAt)}` : '还没有查询过', S.scan.nextAt ? `下次 ${day(S.scan.nextAt)}` : '自动查询已关闭'].join('\n');
+  document.querySelectorAll('[data-when]').forEach((e) => { e.style.whiteSpace = 'pre-line'; put(e, when); });
+  document.querySelectorAll('[data-scan]').forEach((b) => { b.disabled = S.scan.scanning; });
+  const a = S.assistant;
+  $('assist').hidden = a.phase === 'idle'; $('assist').className = a.phase === 'handover' ? 'warn' : '';
+  put($('phase'), PHASE[a.phase] ?? ''); put($('say'), a.message);
+  const live = S.bookings.filter((b) => b.date >= S.today && !b.cancelledAt);
+  $('bhits').hidden = !S.matches.length; put($('bhits'), String(S.matches.length));
+  $('bwatch').hidden = !S.watch; $('bbook').hidden = !live.length; put($('bbook'), String(live.length));
+  renderHits(); renderGrid(); renderWatch(); renderLottery(); renderMine(); renderNotify();
+  if (!cfg) { cfg = structuredClone(S.config); dirty = false; renderCfg(); }
+}
+
+/* 空位 */
+function choose(s) { picked = [{ court: s.court, date: s.date, hour: s.hour }]; tab = s.court; week = monday(s.date); renderGrid(); ask(); }
+function renderHits() {
+  if (!changed('hits', S.matches, S.config, S.scannedAt)) return;
+  const hs = (l) => l.length === 7 ? '全天' : l.length ? l.map((h) => h + ':00').join('、') : '不提醒';
+  $('rule').textContent = `周末${hs(S.config.weekendHours)}，平日 ${hs(S.config.weekdayHours)}`;
+  document.querySelector('.rail').classList.toggle('hot', S.matches.length > 0);
+  $('hits').replaceChildren(...(S.matches.length ? S.matches.map((s) => {
+    const li = el('li'), t = el('span'); t.append(el('b', `${short(s.date)} ${s.hour}:00`), el('span', `${S.courts[s.court].name} · 剩 ${s.count} 面`, { className: 'mute' }));
+    li.append(t, el('button', '预约', { onclick: () => choose(s) })); return li;
+  }) : [el('li', S.scannedAt ? '目前没有。查到后会提醒你。' : '还没有查询过。', { className: 'mute' })]));
+}
+function renderGrid() {
+  const ids = S.config.courts;
+  if (!ids.includes(tab)) tab = ids[0];
+  const slots = S.slots.filter((s) => s.court === tab);
+  const last = slots.reduce((m, s) => s.date > m ? s.date : m, S.today);
+  const first = monday(S.today), end = monday(last);
+  week = !week || week < first ? first : week > end ? end : week;
+  if (!changed('grid', slots, S.today, ids, tab, week, picked)) return;
+  fill('tabs', ids.map((c) => toggle(S.courts[c].name, c === tab, () => { tab = c; picked = []; renderGrid(); })));
+  $('prev').disabled = week <= first; $('next').disabled = week >= end;
+  $('range').textContent = `${md(week)} – ${md(plus(week, 6))}`;
+  $('jump').min = S.today; $('jump').max = last;
+  $('empty').hidden = slots.length > 0; $('empty').textContent = '还没有这个场地的数据，等下一次查询。';
+  const byKey = new Map(slots.map((s) => [key(s), s]));
+  const days = [0, 1, 2, 3, 4, 5, 6].map((n) => plus(week, n));
+  const head = el('tr'); head.append(el('th'));
+  for (const d of days) {
+    const th = el('th', null, { scope: 'col', className: d === S.today ? 'today' : [0, 6].includes(wd(d)) ? 'we' : '' });
+    th.append(el('span', '周' + WD[wd(d)]), el('b', md(d))); if (d < S.today || d > last) th.style.opacity = .45; head.append(th);
+  }
+  const rows = S.courts[tab].hours.map((hour) => {
+    const tr = el('tr'), th = el('th', hour, { scope: 'row' }); th.append(el('i', ':00')); tr.append(th);
+    for (const d of days) {
+      const s = byKey.get(key({ court: tab, date: d, hour })), td = el('td');
+      if (s?.count > 0 && d >= S.today) {
+        const b = toggle(s.count, picked.some((p) => key(p) === key(s)), () => pick(s));
+        b.append(el('small', '面')); b.dataset.key = key(s); b.setAttribute('aria-label', `${short(d)} ${hour}:00 剩 ${s.count} 面`); td.className = 'has'; td.append(b);
+      } else { const t = d < S.today || d > last ? '' : { 予約あり: '满', 休館日: '休' }[s?.status] ?? '–'; td.textContent = t; if (t !== '满') td.className = 'off'; }
+      tr.append(td);
+    }
+    return tr;
+  });
+  const focus = document.activeElement?.dataset?.key;
+  const thead = el('thead'), body = el('tbody'); thead.append(head); body.append(...rows);
+  $('grid').hidden = !slots.length; $('grid').replaceChildren(thead, body);
+  if (focus) $('grid').querySelector(`[data-key="${focus}"]`)?.focus();
+  $('tray').className = 'card' + (picked.length ? '' : ' none'); $('trayhint').hidden = picked.length > 0; $('trayon').hidden = !picked.length;
+  $('picked').replaceChildren(...picked.map((p) => { const li = el('li'), x = el('button', '✕', { className: 'icon plain', onclick: () => pick(p) }); x.setAttribute('aria-label', '去掉这个时段'); li.append(el('span', `${p.court} 场　${short(p.date)} ${p.hour}:00`), x); return li; }));
+  $('fee').textContent = yen(total(picked));
+}
+const total = (l) => l.reduce((n, s) => n + (S.fees[key(s)] ?? 0), 0);
+function pick(s) {
+  if (picked.some((p) => key(p) === key(s))) picked = picked.filter((p) => key(p) !== key(s));
+  else if (picked.length === 2) return toast('一次最多选 2 个时段，约完可以再约');
+  else picked = [...picked, { court: s.court, date: s.date, hour: s.hour }];
+  renderGrid();
+}
+let askSlots;
+function ask() {
+  askSlots = [...picked];
+  $('askl').replaceChildren(...askSlots.map((s) => el('li', `${S.courts[s.court].name}　${short(s.date)} ${s.hour}:00 起，1 面`)));
+  $('askfee').textContent = yen(total(askSlots)); $('ppl').value = S.people ?? ''; $('ask').showModal();
+}
+
+/* 盯场 */
+const kp = { court: 'A', dates: [], hours: [19], lasts: 3 };
+function renderWatch() {
+  const w = S.watch;
+  put($('wst'), !w ? '未开始' : w.busy ? '盯场中 · 正在查询' : w.fails ? '盯场中 · 上次查询失败' : '盯场中');
+  $('wst').className = 'st' + (w ? w.fails ? ' bad' : ' on' : '');
+  $('won').hidden = !w; $('wform').hidden = Boolean(w);
+  $('wend').hidden = !S.watchEnd; if (S.watchEnd) put($('wend'), `上一次：${hm(S.watchEnd.at)} ${S.watchEnd.reason}`);
+  if (w) {
+    const wait = Math.max(0, Math.ceil((w.next - Date.now()) / 1000)), mins = Math.max(0, Math.ceil((w.until - Date.now()) / 60e3));
+    put($('count'), w.busy ? '正在查…' : wait ? `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}` : '马上开始');
+    const rows = [['在盯', `${S.courts[w.court].name}，${w.dates.map(short).join('、')}，${w.hours.map((h) => h + ':00').join('、')}`],
+      ['上次查询', !w.last || (!w.found && !w.fails) ? '还没有结果' : `${hm(w.last)}，${w.fails ? '失败，会自动再试' : w.found.length ? `有 ${w.found.length} 个空位` : '没有空位'}`],
+      ['还剩', `${mins >= 60 ? Math.floor(mins / 60) + ' 小时 ' : ''}${mins % 60} 分钟，${hm(w.until)} 自动结束`]];
+    if (!$('winfo').children.length) $('winfo').append(...rows.flatMap(() => [el('dt'), el('dd')]));
+    rows.flat().forEach((t, i) => put($('winfo').children[i], t));
+    if (changed('found', w.found)) $('wfound').replaceChildren(...(w.found ?? []).map((x) => {
+      const li = el('li'), t = el('span'); t.append(el('b', `${short(x.date)} ${x.hour}:00`), el('span', `剩 ${x.count} 面`, { className: 'mute' })); li.append(t, el('button', '预约', { className: 'main', onclick: () => choose(x) })); return li;
+    }));
+    return;
+  }
+  if (!changed('watch', S.today, S.bookableUntil)) return;
+  const weeks = []; for (let d = monday(S.today); d <= S.bookableUntil; d = plus(d, 7)) weeks.push(d);
+  $('kw').replaceChildren(...weeks.map((d) => new Option(`${short(d)} – ${short(plus(d, 6))}`, d)));
+  allDays();
+}
+const weekDays = () => [0, 1, 2, 3, 4, 5, 6].map((n) => plus($('kw').value, n)).filter((d) => d >= S.today && d <= S.bookableUntil);
+// 默认选中这一周还没过去的每一天，不想要的再点掉
+function allDays() { kp.dates = weekDays(); renderPick(); }
+function renderPick() {
+  const hours = S.courts[kp.court].hours; kp.hours = kp.hours.filter((h) => hours.includes(h));
+  const set = (k, v) => () => { kp[k] = v; renderPick(); };
+  fill('kc', Object.values(S.courts).map((c) => toggle(c.name, c.id === kp.court, set('court', c.id))));
+  fill('kd', weekDays().map((d) => toggle(short(d), kp.dates.includes(d), set('dates', flip(kp.dates, d)))));
+  fill('kh', hours.map((h) => toggle(h + ':00', kp.hours.includes(h), set('hours', flip(kp.hours, h)))));
+  fill('kl', [1, 3, 6, 12].map((n) => toggle(n + ' 小时', kp.lasts === n, set('lasts', n))));
+}
+
+/* 抽选 */
+function renderLottery() {
+  const c = S.cycle, t = S.today, open = t >= c.applyFrom && t <= c.applyTo;
+  if (!changed('lottery', c, t, S.wishes, S.lotteryCounts)) return;
+  $('ltitle').textContent = `${+c.target.slice(5)} 月的抽选`;
+  $('steps').replaceChildren(...[['申请', c.applyFrom, c.applyTo], ['确认中签', c.confirmFrom, c.confirmTo], ['剩余空位先到先得', c.openFrom, null]].map(([n, f, e]) => {
+    const now = t >= f && (!e || t <= e), left = Math.round((Date.parse(f) - Date.parse(t)) / 864e5), d = el('div', null, { className: now ? 'now' : '' });
+    d.append(el('b', n), el('span', e ? `${short(f)} – ${short(e)}` : `${short(f)} 0:00 起`), el('br'), el('em', now ? '进行中' : left > 0 ? `还有 ${left} 天` : '已结束')); return d;
+  }));
+  if (!$('wc').options.length) { $('wc').replaceChildren(...Object.values(S.courts).map((x) => new Option(x.name, x.id))); wishHours(); }
+  $('wd').min = c.target + '-01'; $('wd').max = plus(new Date(Date.UTC(+c.target.slice(0, 4), +c.target.slice(5), 1)).toISOString().slice(0, 10), -1);
+  $('wishes').replaceChildren(...(S.wishes.length ? S.wishes.map((w) => {
+    const li = el('li'), n = S.lotteryCounts.find((x) => key(x) === key(w)), i = el('span'), act = el('span', null, { className: 'row' });
+    i.append(el('b', `${short(w.date)} ${w.hour}:00`), el('span', S.courts[w.court].name + (n ? ` · ${n.applicants} 件申请 / ${n.courts} 面` : ''), { className: 'mute' }));
+    act.append(el('button', open ? '去申请' : `${md(c.applyFrom)} 开放申请`, { className: open ? 'main' : '', disabled: !open || !w.date.startsWith(c.target), onclick: () => post('/api/lottery', { wish: w }) }),
+      el('button', '删除', { className: 'plain', onclick: () => post('/api/wishes', { wishes: S.wishes.filter((x) => key(x) !== key(w) && x.date.startsWith(c.target)) }) }));
+    li.append(i, act); return li;
+  }) : [el('li', '还没有志愿。在下面选场地、日期和时间加进来。', { className: 'mute' })]));
+}
+function wishHours() { $('wh').replaceChildren(...S.courts[$('wc').value].hours.map((h) => new Option(`${h}:00`, h))); }
+
+/* 我的预约 */
+function renderMine() {
+  const at = S.syncedAt && Date.parse(S.syncedAt), old = at && Date.now() - at > 864e5;
+  put($('syncline'), !at ? '这里只记录用本工具约到的场。在官网取消后这里不会自动变，请以官网为准。' : `以官网的确认邮件为准。${at ? `上次核对：${new Date(at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}`);
+  $('syncerr').hidden = !old; put($('syncerr'), '已经超过一天没有核对邮件，下面的状态可能不是最新的。请打开 Claude，看看定时任务是不是停了。');
+  if (!changed('mine', S.bookings, S.today)) return;
+  const rank = (b) => (b.cancelledAt ? 2 : b.date < S.today ? 1 : 0);
+  const list = [...S.bookings].sort((a, b) => rank(a) - rank(b) || (a.date + String(a.hour).padStart(2, '0')).localeCompare(b.date + String(b.hour).padStart(2, '0')));
+  const CAL = { added: '已加入日历', removed: '已从日历删除' };
+  $('mine').replaceChildren(...(list.length ? list.map((b) => {
+    const li = el('li'), l = el('div', null, { className: 'day' }), d = el('div', null, { className: 'date' }), i = el('div'), limit = plus(b.date, -4), r = rank(b);
+    d.append(el('b', b.date.slice(8).replace(/^0/, '')), el('br'), el('span', `${+b.date.slice(5, 7)}月 周${WD[wd(b.date)]}`, { style: 'font-size:12px' }));
+    const more = [S.courts[b.court].name, b.people && `${b.people} 人`, b.fee && yen(b.fee), b.no && `编号 ${b.no}`, CAL[b.cal], at && !b.no && !r && '等官网的确认邮件'].filter(Boolean).join(' · ');
+    i.append(el('b', `${b.hour}:00 – ${b.hour + 2}:00`, { style: b.cancelledAt ? 'text-decoration:line-through' : '' }), el('span', more, { className: 'mute' })); l.append(d, i);
+    li.append(l, el('span', r === 2 ? '已取消' : r === 1 ? '已过去' : S.today <= limit ? `${short(limit)} 前（含当天）可免罚分取消` : '现在取消会记罚分', { className: 'st' + (r ? '' : S.today <= limit ? ' on' : ' bad') })); if (r) li.style.opacity = .6; return li;
+  }) : [el('li', '还没有预约。', { className: 'mute' })]));
+}
+
+/* 设置 */
+function renderNotify() {
+  const n = S.notify;
+  if (!changed('notify', n)) return;
+  fill('nb', [toggle('邮件', n.mail, () => post('/api/notify', { mac: n.mac, mail: !n.mail, to: $('to').value })), toggle('Mac 通知', n.mac, () => post('/api/notify', { mac: !n.mac, mail: n.mail, to: n.to })),
+    ...(n.mac || n.mail ? [] : [el('span', '两个都关着，不会有任何提醒', { className: 'note' })])]);
+  $('nt').hidden = !n.mail; if (document.activeElement !== $('to')) $('to').value = n.to;
+}
+function renderCfg() {
+  const set = (k, v) => () => { cfg[k] = v; dirty = true; renderCfg(); };
+  const group = (id, list, k) => fill(id, list.map(([v, label]) => toggle(label, cfg[k].includes(v), set(k, flip(cfg[k], v)))));
+  const hs = HOURS.map((h) => [h, h + ':00']);
+  group('cc', Object.values(S.courts).map((c) => [c.id, c.name]), 'courts'); group('cd', hs, 'weekdayHours'); group('ch', hs, 'weekendHours');
+  const seg = el('span', null, { className: 'seg' }); seg.append(toggle('开启', cfg.auto, set('auto', true)), toggle('关闭', !cfg.auto, set('auto', false))); $('auto').replaceChildren(seg);
+  fill('every', [[0, '固定时间'], [180, '每 3 小时'], [60, '每 1 小时'], [30, '每 30 分钟']].map(([v, t]) => toggle(t, cfg.everyMin === v, set('everyMin', v))));
+  $('tf').hidden = cfg.everyMin !== 0; $('tn').hidden = cfg.everyMin === 0;
+  const all = [...new Set([...Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0') + ':00'), ...S.config.times])].sort();
+  fill('times', all.map((t) => toggle(t, cfg.times.includes(t), set('times', flip(cfg.times, t).sort()))));
+  $('savebar').hidden = !dirty;
+}
+
+document.querySelectorAll('[data-scan]').forEach((b) => { b.onclick = () => post('/api/scan'); });
+$('cancel').onclick = () => post('/api/cancel');
+$('results').onclick = () => post('/api/results');
+$('prev').onclick = () => { week = plus(week, -7); renderGrid(); };
+$('next').onclick = () => { week = plus(week, 7); renderGrid(); };
+$('jump').onchange = (e) => { if (e.target.value) { week = monday(e.target.value); renderGrid(); } };
+$('book').onclick = ask; $('no').onclick = () => $('ask').close();
+$('askf').onsubmit = async (e) => {
+  e.preventDefault(); $('ask').close();
+  if (await post('/api/book', { slots: askSlots, people: +$('ppl').value, approved: true })) { picked = []; renderGrid(); }
+  scrollTo({ top: 0 });
+};
+$('kw').onchange = allDays;
+$('wform').onsubmit = async (e) => {
+  e.preventDefault(); $('wgo').disabled = true;
+  const ok = await post('/api/watch', kp);
+  $('wgo').disabled = false; $('werr').hidden = ok; $('werr').textContent = ok ? '' : `没有开始：${lastError}`;
+};
+$('wstop').onclick = () => post('/api/watch/stop');
+$('wc').onchange = wishHours;
+$('add').onsubmit = (e) => { e.preventDefault(); post('/api/wishes', { wishes: [...S.wishes.filter((w) => w.date.startsWith(S.cycle.target)), { court: $('wc').value, date: $('wd').value, hour: +$('wh').value }] }); };
+$('undo').onclick = () => { cfg = null; render(); };
+$('cfg').onsubmit = async (e) => { e.preventDefault(); if (await post('/api/config', cfg)) { cfg = null; render(); toast('设置已保存'); } };
+$('mf').onsubmit = async (e) => { e.preventDefault(); if (await post('/api/notify', { mac: S.notify.mac, mail: true, to: $('to').value })) toast('邮箱已保存'); };
+$('nt').onclick = async () => {
+  $('nt').disabled = true; $('nr').textContent = '正在发送…';
+  $('nr').textContent = await post('/api/notify/test') ? '已发送，请看邮箱' : lastError; $('nt').disabled = false;
+};
+addEventListener('hashchange', route); route();
+
+let scanError;
+async function poll() {
+  try {
+    S = await (await fetch('/api/state')).json();
+    if (S.scan.error !== scanError) { scanError = S.scan.error; if (scanError) toast(scanError); }
+    render();
+  } catch (e) { console.error(e); toast('连不上本地服务，请确认工具还在运行'); }
+  setTimeout(poll, 3000);
+}
+poll();
+setInterval(() => { if (S?.watch) renderWatch(); }, 1000);
+</script>
+</body>
+</html>
