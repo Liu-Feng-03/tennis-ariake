@@ -18,7 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,
 h1,h2,p,ul,ol,dl,dd{margin:0;padding:0}ul{list-style:none}[hidden]{display:none!important}
 .wrap{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-size:24px;letter-spacing:-.01em}.mute{color:var(--mute);font-size:13px}
+header button{flex:none;font-size:15px;padding:0 12px}#freq{margin-top:6px}h1{white-space:nowrap;font-size:24px;letter-spacing:-.01em}.mute{color:var(--mute);font-size:13px}
 button,.btn{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
@@ -42,12 +42,13 @@ dialog::backdrop{background:#0008}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;background:var(--soft);border-radius:12px;padding:14px}dt{color:var(--mute)}dd{font-weight:600}
 .sheet ol{padding-left:22px;display:grid;gap:4px;font-size:15px}
 .go{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:650;min-height:50px}.act{display:grid;gap:8px}
-@media(max-width:359px){.group{gap:4px}.group button{font-size:13px;padding:0 1px}.group button:first-child{flex:.7}.slot{grid-template-columns:98px 1fr auto;padding:8px 10px;gap:6px}.slot b{font-size:14px}.slot span{font-size:14px}.slot small{font-size:12px}.slot .pill{font-size:12px;padding:3px 8px}}
+@media(max-width:359px){header button{font-size:14px;padding:0 10px}.group{gap:4px}.group button{font-size:13px;padding:0 1px}.group button:first-child{flex:.7}.slot{grid-template-columns:98px 1fr auto;padding:8px 10px;gap:6px}.slot b{font-size:14px}.slot span{font-size:14px}.slot small{font-size:12px}.slot .pill{font-size:12px;padding:3px 8px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div><h1>有明网球空位</h1><p class="mute" id="when" role="status">正在读取…</p></div><button id="reload">刷新</button></header>
+  <header><div><h1>有明网球空位</h1><p class="mute" id="when" role="status">正在读取…</p></div><button id="reload">读取最新数据</button></header>
+  <p class="mute" id="freq" hidden></p>
   <p class="note" id="note" hidden></p>
   <main id="main" hidden>
     <div class="filters"><div class="group" id="fc" role="group" aria-label="场地"></div><div class="group" id="fd" role="group" aria-label="日子"></div><div class="group" id="ft" role="group" aria-label="时间"></div></div>
@@ -86,6 +87,7 @@ function group(id, k, items) {
 function render() {
   const at = Date.parse(data.updatedAt), age = Date.now() - at;
   $('when').textContent = at ? `${ago(age)}更新` : '还没有数据';
+  $('freq').hidden = !data.freq; $('freq').textContent = `空位${data.freq}，不是实时的`;
   $('note').hidden = age < 12 * 36e5; if (!$('note').hidden) $('note').textContent = '数据已经很久没更新了，可能和现在的空位不一样。';
   if (!data.courts.some((c) => c.id === f.c)) f.c = '';
   group('fc', 'c', [['', '全部'], ...data.courts.map((c) => [c.id, c.name])]);
@@ -124,7 +126,7 @@ async function load() {
   try {
     const r = await fetch('slots.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
     data = await r.json(); render();
-  } catch { $('note').hidden = false; $('note').textContent = '没有读到最新数据，请检查网络后再点刷新。'; if (!data) $('when').textContent = '读取失败'; }
+  } catch { $('note').hidden = false; $('note').textContent = '没有读到最新数据，请检查网络后再点「读取最新数据」。'; if (!data) $('when').textContent = '读取失败'; }
   $('reload').disabled = false;
 }
 $('reload').onclick = load; $('close').onclick = () => $('sheet').close();
