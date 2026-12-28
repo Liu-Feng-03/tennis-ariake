@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';img-src 'self';manifest-src 'self';base-uri 'none';form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#edf2f5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0e161c" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="有明网球">
+<title>有明网球空位</title>
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:#edf2f5;--card:#fff;--ink:#13232e;--mute:#566975;--line:#d5dee4;--soft:#f4f7f9;--blue:#17598a;--on:#fff;--tint:#e1edf5;--free:#e3f1b8;--freeink:#33500a;--warn:#96460a;--warnbg:#fdeedd}
+@media(prefers-color-scheme:dark){:root{--bg:#0e161c;--card:#17222a;--ink:#e6eef3;--mute:#98abb8;--line:#2b3a45;--soft:#1d2a33;--blue:#7cbcea;--on:#0a1a26;--tint:#1c3547;--free:#37481a;--freeink:#dcf09c;--warn:#ffbd80;--warnbg:#3b2815}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+h1,h2,p,ul,ol,dl,dd{margin:0;padding:0}ul{list-style:none}[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px;letter-spacing:-.01em}.mute{color:var(--mute);font-size:13px}
+button,.btn{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:16px 0 20px}
+.group{display:flex;gap:6px}.group button{flex:1;padding:0 4px;font-size:15px;white-space:nowrap}
+.group button[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue);font-weight:650}
+.sum{display:flex;justify-content:space-between;align-items:center;min-height:32px}.sum button{border:0;background:none;color:var(--blue);padding:0 4px}
+section{margin-top:18px}h2{font-size:16px;margin-bottom:8px;padding:0 4px}h2 .we{color:var(--blue)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.slot{width:100%;border:0;border-radius:0;background:none;min-height:60px;padding:8px 14px;display:grid;grid-template-columns:112px 1fr auto;gap:8px;text-align:left}
+.slot:active{background:var(--soft)}.slot:focus-visible{outline-offset:-2px}
+.slot b{font-size:16px;white-space:nowrap}.slot small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--free);color:var(--freeink);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:650;white-space:nowrap}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 20px;text-align:center;text-wrap:balance;color:var(--mute)}
+footer{margin-top:28px;display:grid;gap:6px}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#0008}
+.sheet{padding:22px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.sheet h2{font-size:20px;margin:0;padding:0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;background:var(--soft);border-radius:12px;padding:14px}dt{color:var(--mute)}dd{font-weight:600}
+.sheet ol{padding-left:22px;display:grid;gap:4px;font-size:15px}
+.go{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:650;min-height:50px}.act{display:grid;gap:8px}
+@media(max-width:359px){.group{gap:4px}.group button{font-size:13px;padding:0 1px}.group button:first-child{flex:.7}.slot{grid-template-columns:98px 1fr auto;padding:8px 10px;gap:6px}.slot b{font-size:14px}.slot span{font-size:14px}.slot small{font-size:12px}.slot .pill{font-size:12px;padding:3px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div><h1>有明网球空位</h1><p class="mute" id="when" role="status">正在读取…</p></div><button id="reload">刷新</button></header>
+  <p class="note" id="note" hidden></p>
+  <main id="main" hidden>
+    <div class="filters"><div class="group" id="fc" role="group" aria-label="场地"></div><div class="group" id="fd" role="group" aria-label="日子"></div><div class="group" id="ft" role="group" aria-label="时间"></div></div>
+    <div class="sum"><b id="sum" role="status"></b><button id="reset" hidden>清除筛选</button></div>
+    <div id="days"></div>
+  </main>
+  <footer class="mute"><p>个人做的非官方页面，空位和费用以官方网站为准。</p><p>想像 App 一样打开：在浏览器的分享或菜单里选「添加到主屏幕」。</p></footer>
+</div>
+<dialog id="sheet" aria-labelledby="st"><div class="sheet">
+  <div><h2 id="st"></h2><p class="mute" id="ss"></p></div>
+  <dl id="sd"></dl>
+  <ol><li>打开官网，登录自己的账号</li><li>按上面的日期、種目和场地查询</li><li>选好时间后预约</li></ol>
+  <div class="act"><a class="btn go" href="https://kouen.sports.metro.tokyo.lg.jp/web/index.jsp" target="_blank" rel="noopener noreferrer">去官网预约</a><button id="close">关闭</button></div>
+</div></dialog>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const WD = '日一二三四五六', KEY = 'ariake-filter', NONE = { c: '', d: '', t: '' };
+const wd = (d) => new Date(d + 'T00:00:00Z').getUTCDay(), weekend = (d) => wd(d) % 6 === 0;
+const day = (d) => `${+d.slice(5, 7)}月${+d.slice(8)}日`;
+const TIME = { am: (h) => h < 12, pm: (h) => h >= 12 && h < 17, eve: (h) => h >= 17 };
+let data = null, f = { ...NONE };
+try { f = { ...f, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+
+function ago(ms) {
+  const m = Math.max(0, Math.round(ms / 6e4));
+  return m < 1 ? '刚刚' : m < 60 ? `${m} 分钟前` : m < 1440 ? `${Math.floor(m / 60)} 小时前` : `${Math.floor(m / 1440)} 天前`;
+}
+function group(id, k, items) {
+  $(id).replaceChildren(...items.map(([v, label]) => {
+    const b = el('button', label); b.setAttribute('aria-pressed', f[k] === v);
+    b.onclick = () => { f[k] = v; try { localStorage.setItem(KEY, JSON.stringify(f)); } catch {} render(); $(id).children[items.findIndex((i) => i[0] === v)].focus({ preventScroll: true }); };
+    return b;
+  }));
+}
+function render() {
+  const at = Date.parse(data.updatedAt), age = Date.now() - at;
+  $('when').textContent = at ? `${ago(age)}更新` : '还没有数据';
+  $('note').hidden = age < 12 * 36e5; if (!$('note').hidden) $('note').textContent = '数据已经很久没更新了，可能和现在的空位不一样。';
+  if (!data.courts.some((c) => c.id === f.c)) f.c = '';
+  group('fc', 'c', [['', '全部'], ...data.courts.map((c) => [c.id, c.name])]);
+  group('fd', 'd', [['', '每天'], ['wd', '平日'], ['we', '周末']]);
+  group('ft', 't', [['', '全天'], ['am', '上午'], ['pm', '下午'], ['eve', '17 点后']]);
+  // 日本时间里已经开始的时段不再显示
+  const now = new Date(Date.now() + 9 * 36e5).toISOString(), today = now.slice(0, 10), hour = +now.slice(11, 13);
+  const list = data.free.filter((s) => (s.date > today || (s.date === today && s.hour > hour))
+    && (!f.c || s.court === f.c) && (!f.d || (f.d === 'we') === weekend(s.date)) && (!f.t || TIME[f.t](s.hour)));
+  $('sum').textContent = `${list.length} 个时段有空`;
+  $('reset').hidden = !(f.c || f.d || f.t);
+  const days = Map.groupBy ? Map.groupBy(list, (s) => s.date) : list.reduce((m, s) => m.set(s.date, [...(m.get(s.date) ?? []), s]), new Map());
+  $('days').replaceChildren(...(list.length ? [...days].map(([d, slots]) => {
+    const sec = el('section'), h = el('h2', day(d) + ' '), ul = el('ul', null, 'list');
+    h.append(el('span', '周' + WD[wd(d)], weekend(d) ? 'we' : 'mute'));
+    ul.append(...slots.map((s) => {
+      const li = el('li'), b = el('button', null, 'slot'), mid = el('span', name(s));
+      mid.append(el('small', `约 ${s.fee.toLocaleString()} 日元`));
+      b.append(el('b', span(s)), mid, el('span', `剩 ${s.count} 面`, 'pill')); b.onclick = () => open(s); li.append(b); return li;
+    }));
+    sec.append(h, ul); return sec;
+  }) : [el('p', `没有符合条件的空位。现在能约到 ${day(data.until)}。`, 'empty')]));
+  $('main').hidden = false;
+}
+const court = (s) => data.courts.find((c) => c.id === s.court), name = (s) => court(s)?.name ?? s.court;
+const span = (s) => `${s.hour}:00–${s.hour + (s.court === 'C' && s.hour === 13 && [11, 12, 1].includes(+s.date.slice(5, 7)) ? 3 : 2)}:00`;
+function open(s) {
+  $('st').textContent = `${day(s.date)} 周${WD[wd(s.date)]} ${span(s)}`;
+  $('ss').textContent = `${name(s)}，更新时剩 ${s.count} 面，现在可能已经变了`;
+  const rows = [['日期', s.date.replaceAll('-', '/')], ['種目', court(s).category], ['场地', court(s).official], ['费用', `约 ${s.fee.toLocaleString()} 日元，以官网为准`]];
+  $('sd').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
+  $('sheet').showModal();
+}
+async function load() {
+  $('reload').disabled = true;
+  try {
+    const r = await fetch('slots.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    data = await r.json(); render();
+  } catch { $('note').hidden = false; $('note').textContent = '没有读到最新数据，请检查网络后再点刷新。'; if (!data) $('when').textContent = '读取失败'; }
+  $('reload').disabled = false;
+}
+$('reload').onclick = load; $('close').onclick = () => $('sheet').close();
+$('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').close(); };
+$('reset').onclick = () => { f = { ...NONE }; try { localStorage.removeItem(KEY); } catch {} render(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+load();
+</script>
+</body>
+</html>
