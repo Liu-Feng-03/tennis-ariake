@@ -203,14 +203,25 @@ nav a{flex-direction:column;gap:2px;justify-content:center;min-height:52px;paddi
 </section>
 
 <section data-page="lottery" hidden>
-  <div class="head"><div><h1 id="ltitle"></h1><p>先存好想要的时段，开放后再去申请。</p></div><button id="results">打开抽选结果</button></div>
+  <div class="head"><div><h1 id="ltitle"></h1><p>先存好想要的时段，程序帮你选好，最后的提交由你在官网点。</p></div></div>
   <div class="steps num" id="steps"></div>
+  <div class="card" id="wincard" style="margin-top:16px" hidden>
+    <div class="row between"><h2>中签确认</h2><button id="results">读取抽选结果</button></div>
+    <p class="note" id="winnote" style="margin-top:12px"></p>
+    <ul class="items num" id="wins" style="margin-top:8px"></ul>
+  </div>
   <div class="card" style="margin-top:16px">
-    <div class="row between"><h2>我的志愿</h2><span class="mute">硬地、人工草各最多 2 件</span></div>
+    <div class="row between"><h2 id="wtitle"></h2><span class="mute">硬地、人工草各最多 2 件</span></div>
     <ul class="items num" id="wishes" style="margin-top:8px"></ul>
     <form class="row" id="add" style="border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
       <select id="wc" aria-label="场地"></select><input type="date" id="wd" aria-label="日期" required><select id="wh" aria-label="开始时间"></select><button>加入志愿</button>
     </form>
+    <p class="mute" id="wclosed" style="margin-top:10px" hidden></p>
+  </div>
+  <div class="card">
+    <div class="row between"><h2>已经申请的</h2><button id="applied">到官网核对</button></div>
+    <p class="mute num" id="appliedat" style="margin-top:4px"></p>
+    <ul class="items num" id="appliedl" style="margin-top:8px"></ul>
   </div>
 </section>
 
@@ -251,6 +262,14 @@ nav a{flex-direction:column;gap:2px;justify-content:center;min-height:52px;paddi
   <p class="mute">使用日 4 天前之后再取消会记罚分。</p>
   <div class="row" style="justify-content:flex-end"><button type="button" id="no">不预约</button><button class="main">同意并预约</button></div>
 </form></dialog>
+<dialog id="lot" aria-labelledby="lott"><form id="lotf">
+  <div><h2 id="lott">确认这件中签</h2><ul class="items num" id="lotl"></ul></div>
+  <p id="lotfee" class="num"></p>
+  <label class="row">利用人数 <input type="number" id="lotp" min="1" max="30" required style="width:90px"></label>
+  <p>会打开 Chrome，你登录后，程序选好这件并填好人数。最后的「確認」由你点，点了才变成正式预约。</p>
+  <p class="mute">使用日 4 天前之后再取消会记罚分。</p>
+  <div class="row" style="justify-content:flex-end"><button type="button" id="lotno">先不要</button><button class="main">打开并填好</button></div>
+</form></dialog>
 <div id="toast" role="alert" hidden></div>
 
 <script>
@@ -265,7 +284,7 @@ const monday = (d) => plus(d, -((wd(d) + 6) % 7));
 const hm = (t) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 const yen = (n) => n.toLocaleString() + ' 日元';
 const flip = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
-const PHASE = { working: '助手进行中', login: '等你操作', done: '预约完成', confirm: '轮到你确认', handover: '需要你接手' };
+const PHASE = { working: '助手进行中', login: '等你操作', done: '完成', confirm: '请看一下', handover: '需要你接手' };
 const HOURS = [7, 9, 11, 13, 15, 17, 19];
 let S, tab, week, picked = [], cfg = null, dirty = false;
 
@@ -421,24 +440,52 @@ function renderPick() {
 
 /* 抽选 */
 function renderLottery() {
-  const c = S.cycle, t = S.today, open = t >= c.applyFrom && t <= c.applyTo;
-  if (!changed('lottery', c, t, S.wishes, S.lotteryCounts)) return;
-  $('ltitle').textContent = `${+c.target.slice(5)} 月的抽选`;
-  $('steps').replaceChildren(...[['申请', c.applyFrom, c.applyTo], ['确认中签', c.confirmFrom, c.confirmTo], ['剩余空位先到先得', c.openFrom, null]].map(([n, f, e]) => {
+  const c = S.cycle, n = S.shown, t = S.today, open = t >= c.applyFrom && t <= c.applyTo, mon = (x) => +x.target.slice(5);
+  if (!changed('lottery', c, n, t, S.wishes, S.lotteryCounts, S.applied, S.appliedAt, S.wins, S.winsAt)) return;
+  $('ltitle').textContent = `${mon(n)} 月的抽选`; $('wtitle').textContent = `${mon(c)} 月的志愿`;
+  $('steps').replaceChildren(...[['申请', n.applyFrom, n.applyTo], ['确认中签', n.confirmFrom, n.confirmTo], ['剩余空位先到先得', n.openFrom, null]].map(([name, f, e]) => {
     const now = t >= f && (!e || t <= e), left = Math.round((Date.parse(f) - Date.parse(t)) / 864e5), d = el('div', null, { className: now ? 'now' : '' });
-    d.append(el('b', n), el('span', e ? `${short(f)} – ${short(e)}` : `${short(f)} 0:00 起`), el('br'), el('em', now ? '进行中' : left > 0 ? `还有 ${left} 天` : '已结束')); return d;
+    d.append(el('b', name), el('span', e ? `${short(f)} – ${short(e)}` : `${short(f)} 0:00 起`), el('br'), el('em', now ? '进行中' : left > 0 ? `还有 ${left} 天` : '已结束')); return d;
   }));
-  if (!$('wc').options.length) { $('wc').replaceChildren(...Object.values(S.courts).map((x) => new Option(x.name, x.id))); wishHours(); }
+  const names = Object.keys(S.lotteryHours);
+  if ([...$('wc').options].map((o) => o.value).join() !== names.join() || $('wc').dataset.month !== c.target) {
+    $('wc').replaceChildren(...names.map((x) => new Option(S.courts[x].name, x))); $('wc').dataset.month = c.target; wishHours();
+  }
+  const shut = Object.keys(S.courts).filter((x) => !names.includes(x));
+  $('wclosed').hidden = !shut.length; $('wclosed').textContent = shut.length ? `${shut.map((x) => S.courts[x].name).join('、')} ${mon(c)} 月预定施工，不能申请。` : '';
   $('wd').min = c.target + '-01'; $('wd').max = plus(new Date(Date.UTC(+c.target.slice(0, 4), +c.target.slice(5), 1)).toISOString().slice(0, 10), -1);
-  $('wishes').replaceChildren(...(S.wishes.length ? S.wishes.map((w) => {
-    const li = el('li'), n = S.lotteryCounts.find((x) => key(x) === key(w)), i = el('span'), act = el('span', null, { className: 'row' });
-    i.append(el('b', `${short(w.date)} ${w.hour}:00`), el('span', S.courts[w.court].name + (n ? ` · ${n.applicants} 件申请 / ${n.courts} 面` : ''), { className: 'mute' }));
-    act.append(el('button', open ? '去申请' : `${md(c.applyFrom)} 开放申请`, { className: open ? 'main' : '', disabled: !open || !w.date.startsWith(c.target), onclick: () => post('/api/lottery', { wish: w }) }),
+  const line = (w, more) => { const i = el('span'); i.append(el('b', `${short(w.date)} ${w.hour}:00`), el('span', [w.court ? S.courts[w.court].name : `其他公园 ${w.category ?? ''}`, ...more].filter(Boolean).join(' · '), { className: 'mute' })); return i; };
+  const none = (m) => [el('li', m, { className: 'mute' })];
+
+  const inWin = t >= n.confirmFrom && t <= n.confirmTo;
+  $('wincard').hidden = !inWin;
+  $('winnote').textContent = `${short(n.confirmTo)} 23:59 前要确认，不确认就作废。`;
+  $('wins').replaceChildren(...(S.wins.length ? S.wins.map((w) => {
+    const li = el('li'); li.append(line(w, [w.fee && yen(w.fee)]), w.court ? el('button', '确认这件', { className: 'main', onclick: () => askWin(w) }) : el('span', '请在官网确认', { className: 'mute' })); return li;
+  }) : none(S.winsAt && S.winsAt >= n.confirmFrom ? '没有等待确认的中签。' : '还没有读取结果。')));
+
+  const done = new Set(S.applied.map(key)), wishes = S.wishes.filter((w) => w.date.startsWith(c.target) && !done.has(key(w)));
+  $('wishes').replaceChildren(...(wishes.length ? wishes.map((w) => {
+    const li = el('li'), k = S.lotteryCounts.find((x) => key(x) === key(w)), act = el('span', null, { className: 'row' });
+    act.append(el('button', open ? '帮我选好' : `${md(c.applyFrom)} 开放申请`, { className: open ? 'main' : '', disabled: !open, onclick: () => { post('/api/lottery', { wish: { court: w.court, date: w.date, hour: w.hour } }); scrollTo({ top: 0 }); } }),
       el('button', '删除', { className: 'plain', onclick: () => post('/api/wishes', { wishes: S.wishes.filter((x) => key(x) !== key(w) && x.date.startsWith(c.target)) }) }));
-    li.append(i, act); return li;
-  }) : [el('li', '还没有志愿。在下面选场地、日期和时间加进来。', { className: 'mute' })]));
+    li.append(line(w, [yen(S.wishFees[key(w)]), k && `${k.applicants} 件申请 / ${k.courts} 面`]), act); return li;
+  }) : none('还没有待申请的志愿。在下面选场地、日期和时间加进来。')));
+
+  const day = (x) => new Date(x).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('appliedat').textContent = S.appliedAt ? `上次核对：${day(S.appliedAt)}。要修改，请在官网取消后重新申请。` : '还没有核对过。';
+  $('appliedl').replaceChildren(...(S.applied.length ? S.applied.map((w) => {
+    const li = el('li'); li.append(line(w, [w.no && `第 ${w.no} 件`, w.fee && yen(w.fee)]), el('span', '已申请', { className: 'st on' })); return li;
+  }) : none('没有记录。')));
 }
-function wishHours() { $('wh').replaceChildren(...S.courts[$('wc').value].hours.map((h) => new Option(`${h}:00`, h))); }
+function wishHours() { $('wh').replaceChildren(...S.lotteryHours[$('wc').value].map((h) => new Option(`${h}:00`, h))); }
+let win;
+function askWin(w) {
+  win = { court: w.court, date: w.date, hour: w.hour };
+  $('lotl').replaceChildren(el('li', `${S.courts[w.court].name}　${short(w.date)} ${w.hour}:00`));
+  $('lotfee').textContent = `预计 ${yen(w.fee)}，以网站为准。`; $('lotp').value = S.people ?? '';
+  $('lot').showModal();
+}
 
 /* 我的预约 */
 function renderMine() {
@@ -482,6 +529,13 @@ function renderCfg() {
 document.querySelectorAll('[data-scan]').forEach((b) => { b.onclick = () => post('/api/scan'); });
 $('cancel').onclick = () => post('/api/cancel');
 $('results').onclick = () => post('/api/results');
+$('applied').onclick = () => post('/api/applied');
+$('lotno').onclick = () => $('lot').close();
+$('lotf').onsubmit = async (e) => {
+  e.preventDefault(); $('lot').close();
+  await post('/api/win', { slot: win, people: +$('lotp').value });
+  scrollTo({ top: 0 });
+};
 $('prev').onclick = () => { week = plus(week, -7); renderGrid(); };
 $('next').onclick = () => { week = plus(week, 7); renderGrid(); };
 $('jump').onchange = (e) => { if (e.target.value) { week = monday(e.target.value); renderGrid(); } };

@@ -10,7 +10,7 @@ async function setup(t, scanFn, start = '2026-12-28T03:00:00Z') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ariake-'));
   const clock = { t: Date.parse(start) };
   const notes = [], calls = [], mail = { sent: [], fail: false };
-  const assistant = { state: { phase: 'idle' }, busy: false, book: (s) => calls.push(['book', s]), lottery: (w) => calls.push(['lottery', w]), results() {}, close() {} };
+  const assistant = { state: { phase: 'idle' }, busy: false, book: (s) => calls.push(['book', s]), lottery: (w) => calls.push(['lottery', w]), confirmWin: (...x) => calls.push(['win', ...x]), applied() {}, results() {}, close() {} };
   const app = createApp({ file: path.join(dir, 's.json'), scanFn, macFn: (...a) => notes.push(a), mailFn: async (...a) => { if (mail.fail) throw new Error('x'); mail.sent.push(a); }, now: () => new Date(clock.t), assistant });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   t.after(() => { app.server.close(); fs.rmSync(dir, { recursive: true }); });
@@ -112,4 +112,19 @@ test('邮件：默认关闭；打开后才发给填写的地址；失败时退�
   clock.t = Date.parse('2026-12-28T04:00:00Z'); app.tick(); await settle();
   assert.equal(mail.sent.length, 2); assert.equal(mail.sent[1][0], 'me@example.com'); assert.match(mail.sent[1][2], /1\/7（四）19:00/); assert.equal(notes.length, 1);
   mail.fail = true; clock.t = Date.parse('2026-12-28T11:00:00Z'); app.tick(); await settle(); assert.equal(notes.length, 2);
+});
+
+test('中签：只在 14～20 日、只能选官网上读到的', async (t) => {
+  const { app, post, calls, clock } = await setup(t, async () => []);
+  const win = { court: 'A', date: '2027-02-06', hour: 9 };
+  app.store.save({ wins: [win], applied: [{ ...win, category: 'テニス（ハード）' }] });
+  const send = (b) => post('/api/win', { slot: win, people: 4, ...b });
+  clock.t = Date.parse('2027-01-05T03:00:00Z');
+  assert.equal((await send()).code, 400); assert.equal((await post('/api/results')).code, 400);
+  assert.match((await post('/api/lottery', { wish: win })).body.error, /已经申请过/);
+  clock.t = Date.parse('2027-01-15T03:00:00Z');
+  assert.equal((await send({ slot: { ...win, hour: 11 } })).code, 400);
+  assert.equal((await send({ people: null })).code, 400); assert.equal(calls.length, 0);
+  const ok = await send(); assert.equal(ok.code, 200); assert.deepEqual(calls, [['win', win, 4]]);
+  assert.equal(ok.body.shown.target, '2027-02'); assert.equal(ok.body.wins.length, 1);
 });

@@ -44,7 +44,7 @@ test('校验：设置、预约数量、志愿数量', () => {
     [a('2027-01-07', 9), a('2027-01-20', 9)], [a('2027-01-07', 9), a('2027-01-07', 9, 'C')], [a('2027-01-07', 9, '__proto__')]]) {
     assert.throws(() => L.checkBooking(bad, t), L.InputError);
   }
-  const w = [a('2027-02-06', 9), a('2027-02-07', 9, 'B'), a('2027-02-07', 9, 'C')];
+  const w = [a('2027-02-06', 9), a('2027-02-07', 11), a('2027-02-07', 9, 'C')];
   assert.equal(L.checkWishes(w, t).length, 3);
   assert.throws(() => L.checkWishes([...w, a('2027-02-13', 9)], t), /最多 2 件/);
   assert.throws(() => L.checkWishes([a('2027-01-30', 9)], t), L.InputError);
@@ -61,4 +61,14 @@ test('按间隔查询、盯场校验、旧设置兼容', () => {
   for (const bad of [{ dates: [] }, { dates: ['2027-01-07', '2027-01-12'] }, { dates: ['2027-02-01'] }, { hours: [] }, { lasts: 99 }, { court: 'C' }]) {
     assert.throws(() => L.checkWatch({ ...w, ...bad }, '2026-12-28', 0), L.InputError);
   }
+});
+
+test('抽选时段：按月份和施工排除不能选的', () => {
+  assert.deepEqual(L.lotteryHours('2027-02'), { A: [7, 9, 11, 13, 15, 17, 19], C: [7, 9, 11, 13, 15] });
+  assert.deepEqual(L.lotteryHours('2027-12').C, [7, 9, 11, 13]); assert.ok(L.lotteryHours('2027-03').B);
+  const w = (court, date, hour) => () => L.checkWishes([{ court, date, hour }], '2027-01-01');
+  assert.throws(w('B', '2027-02-06', 9), /施工/); assert.throws(w('C', '2027-02-06', 17), /没有 17/);
+  assert.throws(() => L.checkWishes([{ court: 'A', date: '2027-02-06', hour: 9 }, { court: 'C', date: '2027-02-06', hour: 9 }], '2027-01-01'), /同一时间/);
+  assert.equal(L.shownCycle('2027-01-15').target, '2027-02'); assert.equal(L.shownCycle('2027-01-22').target, '2027-03');
+  assert.equal(L.shownCycle('2027-01-01').target, '2027-02');
 });

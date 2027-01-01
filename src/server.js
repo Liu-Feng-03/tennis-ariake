@@ -32,10 +32,14 @@ export function createApp({
     onBooked: (slots) => {
       // 确认邮件可能比这里先到，已经记下的不重复加
       const has = new Set(store.data.bookings.filter((b) => !b.cancelledAt).map(L.slotKey));
-      store.save({ bookings: [...store.data.bookings, ...slots.filter((x) => !has.has(L.slotKey(x))).map((x) => ({ ...x, at: now().toISOString() }))] });
+      const taken = new Set(slots.map(L.slotKey));
+      store.save({ wins: store.data.wins.filter((x) => !taken.has(L.slotKey(x))), bookings: [...store.data.bookings, ...slots.filter((x) => !has.has(L.slotKey(x))).map((x) => ({ ...x, at: now().toISOString() }))] });
       notifyFn('有明网球：预约成功', slots.map((x) => `${x.court} ${x.date.slice(5)} ${x.hour}:00`).join('、'));
     },
     onNeedUser: (message) => notifyFn('有明网球：需要你操作', message),
+    // 官网上读到的申请和中签，每次整份替换
+    onApplied: (list) => store.save({ applied: list, appliedAt: now().toISOString() }),
+    onWins: (list) => store.save({ wins: list, winsAt: now().toISOString() }),
     onCounts: (list) => {
       if (!list.length) return;
       const fresh = new Set(list.map(L.slotKey));
@@ -156,6 +160,16 @@ export function createApp({
     }
   }
 
+  function lotteryView() {
+    const { applied, wins, wishes, appliedAt, winsAt } = store.data;
+    const cycle = L.lotteryCycle(today()), shown = L.shownCycle(today());
+    const mine = (l) => l.filter((x) => x.date.startsWith(shown.target)).map((x) => ({ ...x, fee: x.court ? L.estimateFee(x) : null }));
+    return {
+      cycle, shown, lotteryHours: L.lotteryHours(cycle.target), applied: mine(applied), wins: mine(wins), appliedAt, winsAt,
+      wishFees: Object.fromEntries(wishes.map((x) => [L.slotKey(x), L.estimateFee(x)])),
+    };
+  }
+
   const view = () => ({
     today: today(), courts: L.COURTS, config: store.data.config,
     slots: store.data.slots, scannedAt: store.data.scannedAt,
@@ -165,7 +179,7 @@ export function createApp({
     people: store.data.people, bookings: store.data.bookings,
     syncedAt: store.data.syncedAt, calendarTodo: calendarTodo(store.data.bookings, today()),
     wishes: store.data.wishes, lotteryCounts: store.data.lotteryCounts,
-    cycle: L.lotteryCycle(today()),
+    ...lotteryView(),
     scan: { scanning: status.scanning, error: status.error, nextAt: store.data.config.auto ? L.scanTimes(L.effectiveTimes(store.data.config), now().getTime()).next : null },
     assistant: assistant.state,
   });
@@ -173,6 +187,11 @@ export function createApp({
   const startAssist = (fn) => {
     if (assistant.busy) throw new L.InputError('助手正在进行中，请先完成或取消');
     fn();
+  };
+
+  const inConfirm = () => {
+    const { confirmFrom, confirmTo } = L.shownCycle(today());
+    if (today() < confirmFrom || today() > confirmTo) throw new L.InputError(`抽选结果 ${confirmFrom}～${confirmTo} 才能查看和确认`);
   };
 
   const actions = {
@@ -231,13 +250,25 @@ export function createApp({
       startAssist(() => assistant.book(slots, people));
       store.save({ people });
     },
+    // 抽选只帮忙选好，最后由用户自己在官网提交
     '/api/lottery': (b) => {
       const { applyFrom, applyTo } = L.lotteryCycle(today());
       if (today() < applyFrom || today() > applyTo) throw new L.InputError(`抽选 ${applyFrom} 才开始申请`);
       const [w] = L.checkWishes([b?.wish], today());
+      const problem = L.lotteryProblem(w, store.data.applied.filter((x) => x.date.startsWith(w.date.slice(0, 7))));
+      if (problem) throw new L.InputError(problem);
       startAssist(() => assistant.lottery(w));
     },
-    '/api/results': () => startAssist(() => assistant.results()),
+    '/api/applied': () => startAssist(() => assistant.applied()),
+    '/api/results': () => { inConfirm(); startAssist(() => assistant.results()); },
+    '/api/win': (b) => {
+      inConfirm();
+      const win = store.data.wins.find((x) => x.court && b?.slot && L.slotKey(x) === L.slotKey(b.slot));
+      if (!win) throw new L.InputError('没有这件中签，请先打开抽选结果');
+      const people = L.checkPeople(b.people);
+      startAssist(() => assistant.confirmWin({ court: win.court, date: win.date, hour: win.hour }, people));
+      store.save({ people });
+    },
     '/api/cancel': () => assistant.close(),
   };
 

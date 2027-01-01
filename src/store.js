@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_CONFIG, checkConfig } from './logic.js';
 
-const EMPTY = { config: DEFAULT_CONFIG, slots: [], scannedAt: null, wishes: [], lotteryCounts: [], lastReminder: null, people: null, bookings: [], watch: null, watchEnd: null, notify: { mac: true, mail: false, to: '' }, syncedAt: null };
+const EMPTY = { config: DEFAULT_CONFIG, slots: [], scannedAt: null, wishes: [], lotteryCounts: [], applied: [], appliedAt: null, wins: [], winsAt: null, lastReminder: null, people: null, bookings: [], watch: null, watchEnd: null, notify: { mac: true, mail: false, to: '' }, syncedAt: null };
 
 export function openStore(file) {
   let data = structuredClone(EMPTY);

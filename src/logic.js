@@ -66,6 +66,25 @@ export function lotteryCycle(today) {
   };
 }
 
+/** 页面上显示哪一轮：结果和确认期（到 21 日）还是本月这一轮，之后才换下一轮 */
+export function shownCycle(today) {
+  return lotteryCycle(Number(today.slice(8)) <= 21 ? today.slice(0, 8) + '01' : today);
+}
+
+/** 预定施工，不能用的期间 */
+const CLOSED = { B: ['2027-01-12', '2027-03-26'] };
+const isClosed = (court, date) => Boolean(CLOSED[court]) && date >= CLOSED[court][0] && date <= CLOSED[court][1];
+
+/** 某个月抽选能选的场地和时段（官方利用案内）。整月施工的场地不列出 */
+export function lotteryHours(month) {
+  const m = Number(month.slice(5));
+  const last = addDays(addMonths(month + '-01', 1) + '-01', -1);
+  const turf = m >= 11 || m === 1 ? [7, 9, 11, 13] : [7, 9, 11, 13, 15];
+  return Object.fromEntries(Object.keys(COURTS)
+    .filter((c) => !(isClosed(c, month + '-01') && isClosed(c, last)))
+    .map((c) => [c, c === 'C' ? turf : COURTS[c].hours]));
+}
+
 /** 当天该发的日程提醒 */
 export function scheduleReminder(today) {
   const target = Number(addMonths(today, 1).slice(5));
@@ -127,7 +146,7 @@ export function scanTimes(times, nowMs) {
 export function estimateFee({ court, date, hour }) {
   const month = Number(date.slice(5, 7));
   const winter = month >= 11 || month === 1;
-  const hours = court === 'C' && winter && hour === 13 ? 3 : 2;
+  const hours = court === 'C' && ((winter && hour === 13) || (month >= 4 && month <= 8 && hour === 15)) ? 3 : 2;
   const weekend = [0, 6].includes(weekday(date));
   const rate = court === 'B' ? (weekend ? 5400 : 4500) : (weekend ? 1800 : 1500);
   const lightFrom = month >= 4 && month <= 8 ? 18 : winter ? 16 : 17;
@@ -184,16 +203,31 @@ export function checkBooking(slots, today) {
 export function checkWishes(wishes, today) {
   if (!Array.isArray(wishes)) throw new InputError('志愿无效');
   const { target } = lotteryCycle(today);
+  const hours = lotteryHours(target);
   const seen = new Set();
+  const times = new Set();
   const perCategory = {};
   return wishes.map((w) => {
     const s = checkSlot(w);
     if (!s.date.startsWith(target)) throw new InputError(`这一轮抽选只能选 ${target} 的日期`);
+    if (isClosed(s.court, s.date)) throw new InputError(`${COURTS[s.court].name}这天预定施工，不能申请`);
+    if (!hours[s.court]?.includes(s.hour)) throw new InputError(`${COURTS[s.court].name}这个月没有 ${s.hour}:00 的时段`);
     if (seen.has(slotKey(s))) throw new InputError('志愿重复了');
     seen.add(slotKey(s));
+    if (times.has(s.date + s.hour)) throw new InputError('同一时间不能约两个场，请换一个时间');
+    times.add(s.date + s.hour);
     const cat = COURTS[s.court].category;
     perCategory[cat] = (perCategory[cat] ?? 0) + 1;
     if (perCategory[cat] > 2) throw new InputError(`${cat} 最多 2 件`);
     return s;
   });
+}
+
+/** 申请前对照已申请的内容（官网上读到的），有问题就说明原因 */
+export function lotteryProblem(wish, applied) {
+  if (applied.some((a) => slotKey(a) === slotKey(wish))) return '这个时段已经申请过了';
+  if (applied.some((a) => a.date === wish.date && a.hour === wish.hour)) return '同一时间已经申请了别的场地';
+  const { category } = COURTS[wish.court];
+  if (applied.filter((a) => a.category === category).length >= 2) return `${category} 已经申请了 2 件。要换的话，请先在官网取消一件`;
+  return null;
 }
